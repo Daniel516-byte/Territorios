@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Activity, Bell, ChevronRight, ClipboardList, ExternalLink, Eye, FileText, Globe2, LayoutDashboard, LockKeyhole, Map, Menu, Plus, Search, ShieldCheck, Smartphone, ToggleLeft, Users, X } from 'lucide-react';
 import './admin.css';
@@ -33,6 +33,16 @@ export default function AdminDashboard() {
   const [adminAppId, setAdminAppId] = useState('');
   const [error, setError] = useState('');
   const [mobileNav, setMobileNav] = useState(false);
+
+  useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+    const old = { htmlTouch: html.style.touchAction, bodyTouch: body.style.touchAction, bodyOverflow: body.style.overflow };
+    html.style.touchAction = 'pan-y';
+    body.style.touchAction = 'pan-y';
+    body.style.overflow = 'hidden';
+    return () => { html.style.touchAction = old.htmlTouch; body.style.touchAction = old.bodyTouch; body.style.overflow = old.bodyOverflow; };
+  }, []);
   const selected = apps.find(app => app.id === appId) ?? apps[0];
   const visibleApps = useMemo(() => apps.filter(app => `${app.name} ${app.territory}`.toLowerCase().includes(filter.toLowerCase())), [apps, filter]);
   const active = apps.reduce((sum, app) => sum + app.features.filter(item => item.enabled).length, 0);
