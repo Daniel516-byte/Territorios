@@ -1,13 +1,14 @@
 import React, { Suspense, useEffect, useState, useCallback } from 'react';
 import { useAppState } from './hooks/useAppState';
 import { preloadAllAssets, forceRefreshAssets } from './utils/assetPreloader';
+import AdminDashboard from './AdminDashboard';
 
 const MapContainer = React.lazy(() => import('./components/MapContainer'));
 const AppleMapsHUD = React.lazy(() => import('./components/AppleMapsHUD'));
 const DirectionsPanel = React.lazy(() => import('./components/DirectionsPanel'));
 const S13Panel = React.lazy(() => import('./components/S13Panel'));
 
-function App() {
+function TerritoryApp() {
   const { state, update, updateDirections } = useAppState();
   const [isOnline, setIsOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -109,6 +110,11 @@ function App() {
       ) : null}
     </>
   );
+}
+
+function App() {
+  const isAdminRoute = typeof window !== 'undefined' && window.location.pathname.replace(/\/$/, '') === '/admin';
+  return isAdminRoute ? <AdminDashboard /> : <TerritoryApp />;
 }
 
 export default App;

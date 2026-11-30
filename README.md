@@ -9,7 +9,11 @@ Nueva aplicación territorial basada en `la_mesa/react_app` (React, TypeScript, 
 - Incorporar administración por app/territorio, una consola exclusiva de administrador absoluto y cuentas de administrador limitadas a una app.
 - La cuenta absoluta inicial será `danielalejandro80vj@gmail.com`.
 
-La integración del S13 de Saravena y el panel administrativo están definidos como trabajo siguiente; esta carpeta es el punto de partida aislado y todavía contiene el S13 original de La Mesa.
+Esta base conserva el S13 original de La Mesa. La funcionalidad S13 de Saravena todavía debe integrarse.
+
+## Administrador
+
+Abre `http://localhost:5173/admin` con el servidor de desarrollo iniciado para ver la consola global, administrar opciones por app, asignar administradores y consultar la actividad. Esta primera versión es una vista previa: sus datos se guardan localmente en el navegador, todavía no se conecta a Firebase Authentication/Firestore ni aplica permisos reales.
 
 ## Desarrollo
 
