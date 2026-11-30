@@ -1,14 +1,22 @@
 import { initializeApp } from 'firebase/app';
+import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import {
+  addDoc,
   collection,
+  deleteDoc,
   doc,
   getDoc,
+  getDocs,
   getFirestore,
   initializeFirestore,
   onSnapshot,
   persistentLocalCache,
   persistentSingleTabManager,
+  query,
+  serverTimestamp,
   setDoc,
+  updateDoc,
+  where,
 } from 'firebase/firestore';
 
 const firebaseConfig = {
@@ -32,6 +40,8 @@ try {
 }
 
 export const db = firestoreDb;
+export const auth = getAuth(app);
+export const googleProvider = new GoogleAuthProvider();
 
-export { collection, doc, getDoc, onSnapshot, setDoc };
+export { addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where };
 

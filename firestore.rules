@@ -1,0 +1,67 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string;
+    }
+
+    function isAbsoluteAdmin() {
+      return signedIn()
+        && request.auth.token.email == 'danielalejandro80vj@gmail.com';
+    }
+
+    function isAdminOf(appId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/adminDirectory/$(request.auth.token.email))
+        && get(/databases/$(database)/documents/adminDirectory/$(request.auth.token.email)).data.appId == appId
+        && get(/databases/$(database)/documents/adminDirectory/$(request.auth.token.email)).data.status == 'active';
+    }
+
+    // Compatibilidad con el esquema que ya usa La Mesa. Estas reglas no cambian aquí.
+    match /congregacion/{docId} {
+      allow read, write: if true;
+    }
+
+    match /adminApps/{appId} {
+      allow get: if isAbsoluteAdmin() || isAdminOf(appId);
+      allow list: if isAbsoluteAdmin();
+      allow create: if isAbsoluteAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'territory', 'status', 'features', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['name', 'territory', 'status', 'features']);
+      allow update: if isAbsoluteAdmin()
+        || (isAdminOf(appId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['features', 'updatedAt'])
+          && request.resource.data.features is list);
+      allow delete: if isAbsoluteAdmin();
+    }
+
+    match /adminDirectory/{email} {
+      allow get: if isAbsoluteAdmin()
+        || (signedIn() && request.auth.token.email == email);
+      allow list: if isAbsoluteAdmin();
+      allow create, update: if isAbsoluteAdmin()
+        && request.resource.data.keys().hasOnly(['email', 'appId', 'status', 'createdAt', 'createdBy'])
+        && request.resource.data.email == email
+        && request.resource.data.status in ['active', 'disabled'];
+      // Desactivar conserva la trazabilidad de los permisos anteriores.
+      allow delete: if false;
+    }
+
+    match /adminAudit/{eventId} {
+      allow get, list: if isAbsoluteAdmin() || isAdminOf(resource.data.appId);
+      allow create: if signedIn()
+        && (isAbsoluteAdmin() || isAdminOf(request.resource.data.appId))
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorEmail == request.auth.token.email
+        && request.resource.data.keys().hasOnly(['actorUid', 'actorEmail', 'action', 'detail', 'appId', 'appName', 'createdAt']);
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

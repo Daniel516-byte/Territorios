@@ -4,7 +4,13 @@
 
 Preparar la evolución de **FortulTer**, **la_mesa** y **territorio-saravena** hacia una plataforma con una interfaz común, configuración central desde un panel de administración y acceso al territorio que corresponda a cada cuenta.
 
-Este documento es una guía de trabajo. **No se han modificado las aplicaciones ni sus datos.**
+Este documento es una guía de trabajo. **Las apps originales y sus datos siguen intactos.**
+
+## Estado actual del admin
+
+- El admin inicia sesión con Google y guarda configuración, asignaciones y auditoría en Firestore.
+- El correo absoluto se valida como identidad Google verificada en las reglas incluidas. Cada administrador normal se asigna a una única app con un documento de membresía.
+- Google Authentication debe activarse y las reglas de Firestore deben probarse y desplegarse. Aún no se han desplegado reglas ni integrado el lector de configuración en las otras apps.
 
 ## Punto de partida observado
 
