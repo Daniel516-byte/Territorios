@@ -78,8 +78,9 @@ export default function AdminDashboard() {
 
   const signIn = async () => {
     setBusy(true); setAuthMessage('');
+    googleProvider.setCustomParameters({ prompt: 'select_account' });
     try { await signInWithPopup(auth, googleProvider); }
-    catch (error) { setAuthMessage(error instanceof Error ? error.message : 'No se pudo iniciar sesión.'); }
+    catch (error) { setAuthMessage(authErrorMessage(error)); }
     finally { setBusy(false); }
   };
 
@@ -119,7 +120,7 @@ export default function AdminDashboard() {
   };
 
   if (authState === 'checking' || authState === 'loading') return <div className="admin-auth-shell"><div className="admin-auth-card"><span className="admin-auth-mark"><LoaderCircle size={23} className="admin-spinner"/></span><h1>{authState === 'checking' ? 'Comprobando sesión' : 'Validando permisos'}</h1><p>Consultando el acceso seguro del panel.</p></div></div>;
-  if (authState !== 'ready') return <div className="admin-auth-shell"><section className="admin-auth-card"><span className="admin-auth-mark"><ShieldCheck size={24}/></span><div className="admin-eyebrow">TERRITORIOS · ADMIN</div><h1>{authState === 'signed-out' ? 'Inicia sesión' : authState === 'denied' ? 'Acceso no asignado' : 'No se pudo abrir el panel'}</h1><p>{authState === 'signed-out' ? 'Usa tu cuenta Google verificada. El acceso absoluto está reservado para el correo autorizado.' : authMessage || 'Revisa la conexión con Firebase e inténtalo otra vez.'}</p>{authState === 'signed-out' ? <button className="admin-primary admin-auth-button" onClick={signIn} disabled={busy}>{busy ? <LoaderCircle size={17} className="admin-spinner"/> : <GoogleMark/>}{busy ? 'Conectando…' : 'Continuar con Google'}</button> : <div className="admin-auth-actions">{user && <button className="admin-secondary" onClick={() => void signOut(auth)}>Usar otra cuenta</button>}<button className="admin-primary" onClick={() => { setAuthState(user ? 'loading' : 'signed-out'); if (user) void loadAdminAccess(user).then(access => { setRole(access.role); setApps(access.apps); setMembers(access.members); setAuthState('ready'); }).catch(error => { setAuthMessage(error instanceof Error ? error.message : 'Error'); setAuthState('denied'); }); }}>Reintentar</button></div>}</section></div>;
+  if (authState !== 'ready') return <div className="admin-auth-shell"><section className="admin-auth-card"><span className="admin-auth-mark"><ShieldCheck size={24}/></span><div className="admin-eyebrow">TERRITORIOS · ADMIN</div><h1>{authState === 'signed-out' ? 'Inicia sesión' : authState === 'denied' ? 'Acceso no asignado' : 'No se pudo abrir el panel'}</h1><p>{authState === 'signed-out' ? 'Elige tu cuenta Google verificada. Para el acceso absoluto, selecciona danielalejandro80vj@gmail.com.' : authMessage || 'Revisa la conexión con Firebase e inténtalo otra vez.'}</p>{authState === 'signed-out' && authMessage && <div className="admin-auth-error" role="alert">{authMessage}</div>}{authState === 'signed-out' ? <button className="admin-primary admin-auth-button" onClick={signIn} disabled={busy}>{busy ? <LoaderCircle size={17} className="admin-spinner"/> : <GoogleMark/>}{busy ? 'Conectando…' : 'Continuar con Google'}</button> : <div className="admin-auth-actions">{user && <button className="admin-secondary" onClick={() => void signOut(auth)}>Usar otra cuenta</button>}<button className="admin-primary" onClick={() => { setAuthState(user ? 'loading' : 'signed-out'); if (user) void loadAdminAccess(user).then(access => { setRole(access.role); setApps(access.apps); setMembers(access.members); setAuthState('ready'); }).catch(error => { setAuthMessage(error instanceof Error ? error.message : 'Error'); setAuthState('denied'); }); }}>Reintentar</button></div>}</section></div>;
 
   const ownedSections = absolute ? sections : sections.filter(item => item.name === 'Resumen' || item.name === 'Aplicaciones' || item.name === 'Uso y actividad');
   const activeCount = selected?.features.filter(feature => feature.enabled).length ?? 0;
@@ -148,4 +149,20 @@ function Audit({ events }: { events: AdminEvent[] }) { if (!events.length) retur
 function defaultFeatures(): AdminFeature[] { return [{ id: 'map', name: 'Mapa territorial', enabled: true }, { id: 'search', name: 'Búsqueda de lugares', enabled: true }, { id: 'directions', name: 'Rutas y navegación', enabled: true }, { id: 'layers', name: 'Capas del mapa', enabled: true }, { id: 's13', name: 'Registro S-13', enabled: true }, { id: 'territories', name: 'Territorios y sectores', enabled: true }, { id: 'students', name: 'Puntos de estudiantes', enabled: true }, { id: 'reports', name: 'Informes y exportación', enabled: true }, { id: 'offline', name: 'Trabajo sin conexión', enabled: true }, { id: 'refresh', name: 'Actualizar datos del mapa', enabled: true }]; }
 function formatTime(value: unknown): string { if (!value || typeof value !== 'object' || !('toDate' in value) || typeof value.toDate !== 'function') return 'Ahora'; return new Intl.DateTimeFormat('es-CO', { dateStyle: 'short', timeStyle: 'short' }).format(value.toDate()); }
 function initials(value: string): string { return value.split(/[\s@._-]+/).filter(Boolean).slice(0,2).map(part => part[0]?.toUpperCase()).join('') || 'AD'; }
+function authErrorMessage(error: unknown): string {
+  const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+  const messages: Record<string, string> = {
+    'auth/operation-not-allowed': 'Google no está activado como proveedor. En Firebase Console, ve a Authentication → Sign-in method y habilita Google.',
+    'auth/unauthorized-domain': 'Este dominio no está permitido para iniciar sesión. Agrega localhost (o el dominio publicado) en Authentication → Settings → Authorized domains.',
+    'auth/popup-blocked': 'El navegador bloqueó la ventana de Google. Permite ventanas emergentes para este sitio y vuelve a intentarlo.',
+    'auth/popup-closed-by-user': 'La ventana de Google se cerró antes de terminar. Vuelve a abrirla y elige tu cuenta.',
+    'auth/cancelled-popup-request': 'Ya había otra ventana de acceso abierta. Ciérrala y vuelve a intentarlo.',
+    'auth/network-request-failed': 'No se pudo conectar con Firebase. Revisa tu conexión e inténtalo otra vez.',
+    'auth/invalid-api-key': 'La clave de Firebase configurada no es válida para este proyecto.',
+    'auth/configuration-not-found': 'Firebase Authentication todavía no está configurado para este proyecto.',
+  };
+  if (messages[code]) return messages[code];
+  const detail = error instanceof Error ? error.message : 'Error sin detalle.';
+  return code ? `${detail} (${code})` : detail;
+}
 function GoogleMark() { return <svg width="17" height="17" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3A12 12 0 1 1 32 15.1l5.7-5.7A20 20 0 1 0 44 24c0-1.2-.1-2.3-.4-3.5Z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8A12 12 0 0 1 32 15l5.7-5.7A20 20 0 0 0 6.3 14.7Z"/><path fill="#4CAF50" d="M24 44a20 20 0 0 0 13.5-5.2l-6.2-5.2A12 12 0 0 1 12.8 28l-6.5 5A20 20 0 0 0 24 44Z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2A20 20 0 0 0 44 24c0-1.2-.1-2.3-.4-3.5Z"/></svg>; }

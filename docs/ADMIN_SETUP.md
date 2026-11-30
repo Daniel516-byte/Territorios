@@ -16,6 +16,8 @@
 3. Tras validar las reglas, desplegarlas a `territorios-mesa`. Este paso afecta el proyecto compartido de La Mesa.
 4. Iniciar sesión con `danielalejandro80vj@gmail.com` y confirmar que la cuenta Google tenga el correo verificado. Esa primera entrada crea el catálogo inicial de apps.
 
+Para la vista local, abrir `http://localhost:5173/admin`. `localhost` ya aparece como dominio autorizado en la configuración actual; `127.0.0.1` no aparece y Firebase rechaza el popup desde esa dirección.
+
 La configuración local selecciona `territorios-mesa`, que ya usa La Mesa. No se han desplegado reglas ni escrito datos a Firestore desde esta tarea. FortulTer y Territorio Saravena usan otros proyectos Firebase; un solo panel aún no configura sus bases hasta que integremos en cada app el lector de `adminApps` o conectemos una API administrativa segura.
 
 ## Asignar otro administrador

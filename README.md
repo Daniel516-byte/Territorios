@@ -13,7 +13,7 @@ Esta base conserva el S13 original de La Mesa. La funcionalidad S13 de Saravena 
 
 ## Administrador
 
-Abre `http://localhost:5173/admin` con el servidor de desarrollo iniciado. El admin usa inicio de sesión con Google y guarda apps, opciones, asignaciones y auditoría en Firestore. Antes de entrar, activa Google en Firebase Authentication y revisa/despliega las reglas incluidas; sigue [la guía de configuración](docs/ADMIN_SETUP.md). Las reglas deben probarse antes de aplicarlas al proyecto compartido de La Mesa.
+Abre `http://localhost:5173/admin` con el servidor de desarrollo iniciado. Usa el nombre `localhost`; `127.0.0.1` no está autorizado en Firebase. El admin usa inicio de sesión con Google y guarda apps, opciones, asignaciones y auditoría en Firestore. Antes de entrar, activa Google en Firebase Authentication y revisa/despliega las reglas incluidas; sigue [la guía de configuración](docs/ADMIN_SETUP.md). Las reglas deben probarse antes de aplicarlas al proyecto compartido de La Mesa.
 
 ## Desarrollo
 
