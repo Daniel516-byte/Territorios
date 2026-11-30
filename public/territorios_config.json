@@ -1,0 +1,63 @@
+[
+  {
+    "id": 0,
+    "nombre": "Territorio Occidental",
+    "color_base": "#0ea5e9",
+    "outline": "#7dd3fc",
+    "paleta": [
+      "#bae6fd",
+      "#7dd3fc",
+      "#38bdf8",
+      "#0ea5e9",
+      "#0284c7",
+      "#0369a1",
+      "#075985",
+      "#0c4a6e"
+    ],
+    "sectores": [
+      "EL TABACAL - SAN RAFAEL",
+      "LA PURNIA - CARRIZAL - EL VERDE",
+      "MAJADAL ALTO Y BAJO"
+    ]
+  },
+  {
+    "id": 1,
+    "nombre": "Territorio Norte",
+    "color_base": "#10b981",
+    "outline": "#6ee7b7",
+    "paleta": [
+      "#a7f3d0",
+      "#6ee7b7",
+      "#34d399",
+      "#10b981",
+      "#059669",
+      "#047857",
+      "#065f46",
+      "#064e3b"
+    ],
+    "sectores": [
+      "LA ESPERANZA - EL DUENDE - MESITAS DE SAN JAVIER - LA NAVARRA",
+      "LOS CUROS - LA LIBERTAD - EL RECREO - EL JAZMÍN - SAN MIGUEL"
+    ]
+  },
+  {
+    "id": 2,
+    "nombre": "Territorio Oriental",
+    "color_base": "#8b5cf6",
+    "outline": "#c4b5fd",
+    "paleta": [
+      "#ede9fe",
+      "#c4b5fd",
+      "#a78bfa",
+      "#8b5cf6",
+      "#7c3aed",
+      "#6d28d9",
+      "#5b21b6",
+      "#4c1d95"
+    ],
+    "sectores": [
+      "LOS CACAOS - SAN PIO - EL SALADO - CABRERA",
+      "MESA DE LOS SANTOS"
+    ]
+  }
+]

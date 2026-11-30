@@ -1,0 +1,240 @@
+:root {
+  --mono-0:     #000000;
+  --mono-100:   #09090B;
+  --mono-200:   #18181B;
+  --mono-300:   #27272A;
+  --mono-400:   #3F3F46;
+  --mono-500:   #71717A;
+  --mono-600:   #A1A1AA;
+  --mono-700:   #D4D4D8;
+  --mono-800:   #E4E4E7;
+  --mono-900:   #F4F4F5;
+  --mono-1000:  #FFFFFF;
+
+  --font:         -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", "Inter", system-ui, sans-serif;
+
+  /* Solid Light Theme - Strictly Monochrome */
+  --glass-bg:     #FFFFFF;
+  --glass-border: #E4E4E7;
+  --glass-shadow: none;
+
+  --popup-bg:     #FFFFFF;
+  --popup-border: #E4E4E7;
+
+  --text-primary:   #09090B;
+  --text-secondary: #3F3F46;
+  --text-muted:     #71717A;
+  --surface:        #F4F4F5;
+  --border:         #E4E4E7;
+}
+
+[data-theme="dark"] {
+  /* Solid Dark Theme - Strictly Monochrome (Black & Charcoal) */
+  --glass-bg:     #18181B;
+  --glass-border: #27272A;
+  --glass-shadow: none;
+
+  --popup-bg:     #18181B;
+  --popup-border: #27272A;
+
+  --text-primary:   #FFFFFF;
+  --text-secondary: #D4D4D8;
+  --text-muted:     #A1A1AA;
+  --surface:        #27272A;
+  --border:         #3F3F46;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+* { -webkit-tap-highlight-color: transparent; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #050505; touch-action: none; overscroll-behavior: none; }
+body {
+  font-family: var(--font);
+  background:
+    radial-gradient(circle at top, rgba(255,255,255,0.06), transparent 28%),
+    radial-gradient(circle at bottom right, rgba(255,255,255,0.04), transparent 24%),
+    linear-gradient(180deg, #070707 0%, #050505 45%, #000000 100%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  color: var(--text-primary);
+  color-scheme: dark;
+}
+
+/* Apple Solid Card Utility - Solid Background with Monochrome Glow */
+/* Apple Solid Card Utility - Solid Background with Monochrome Glow & GPU Acceleration */
+.apple-glass {
+  background: var(--glass-bg) !important;
+  border: 1px solid var(--glass-border) !important;
+  box-shadow: var(--glass-shadow) !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, border-color 0.2s ease;
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity;
+}
+
+/* Always-dark variant — ignores the active theme */
+.apple-glass-dark {
+  background: #18181B !important;
+  border: 1px solid #3F3F46 !important;
+  box-shadow: none !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease;
+  color: #FFFFFF;
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity;
+}
+
+/* Strictly Monochrome White/Gray Illumination Glows */
+.glow-mono {
+  box-shadow: none !important;
+}
+.glow-subtle {
+  box-shadow: none !important;
+}
+
+/* Apple Segmented Control - Monochrome */
+.apple-segmented-control {
+  display: flex;
+  background: var(--surface);
+  padding: 4px;
+  border-radius: 14px;
+  gap: 3px;
+  border: 1px solid var(--border);
+}
+.apple-segment-btn {
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s ease, color 0.18s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transform: translate3d(0, 0, 0);
+}
+.apple-segment-btn:active {
+  transform: scale(0.96);
+}
+.apple-segment-btn.active {
+  background: #FFFFFF;
+  color: #000000;
+  box-shadow: none;
+  font-weight: 800;
+}
+
+[data-theme="light"] .apple-segment-btn.active {
+  background: #09090B;
+  color: #FFFFFF;
+  box-shadow: none;
+}
+
+.stat-btn {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, box-shadow 0.2s ease !important;
+  transform: translate3d(0, 0, 0);
+}
+.stat-btn:hover {
+  background: var(--border) !important;
+  transform: translate3d(0, -2px, 0);
+  box-shadow: none;
+}
+.stat-btn:active {
+  transform: translate3d(0, 0, 0) scale(0.97);
+}
+
+#root {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+}
+
+/* Spinner animation */
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Loading fade-out */
+.fade-out {
+  animation: fadeOut 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes fadeOut {
+  to { opacity: 0; transform: scale(1.02); pointer-events: none; }
+}
+
+@keyframes slideDown {
+  from { transform: translate3d(0, -100%, 0); opacity: 0; }
+  to   { transform: translate3d(0, 0, 0);     opacity: 1; }
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50%       { transform: scale(1.06); opacity: 0.85; }
+}
+
+/* MapLibre popup override */
+.custom-popup .maplibregl-popup-content {
+  background: var(--popup-bg);
+  border-radius: 20px;
+  padding: 0;
+  box-shadow: var(--glass-shadow);
+  border: 1px solid var(--popup-border);
+  font-family: var(--font);
+}
+.maplibregl-popup-tip { display: none; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(161, 161, 170, 0.4); border-radius: 5px; }
+
+/* ── Responsive: Mobile / Desktop ───────────────────────────────── */
+
+/* By default (mobile-first): desktop sidebar hidden, mobile elements visible */
+.desktop-sidebar        { display: none !important; }
+.desktop-territory-card { display: none !important; }
+.mobile-only            { display: block; }
+
+@media (min-width: 768px) {
+  /* On desktop: show sidebar, hide mobile-only elements */
+  .desktop-sidebar        { display: flex !important; }
+  .desktop-territory-card { display: block !important; }
+  .mobile-only            { display: none !important; }
+
+  /* Push map controls away from the sidebar */
+  .maplibregl-ctrl-bottom-left {
+    left: 340px !important;
+    bottom: 20px !important;
+    z-index: 10;
+  }
+  .maplibregl-ctrl-bottom-right {
+    bottom: 20px !important;
+    z-index: 10;
+  }
+}
+
+/* Mobile maplibre controls */
+@media (max-width: 767px) {
+  .maplibregl-ctrl-bottom-left,
+  .maplibregl-ctrl-bottom-right {
+    bottom: calc(100px + env(safe-area-inset-bottom)) !important;
+    z-index: 10;
+  }
+}
+
+/* ── Logo animation ─────────────────────────────────────────────── */
+@keyframes logo-pulse {
+  0%, 100% { opacity: 1;   transform: scale(1);    filter: drop-shadow(0 0 0px rgba(255,255,255,0)); }
+  50%       { opacity: 0.9; transform: scale(1.06); filter: drop-shadow(0 6px 18px rgba(255,255,255,0.18)); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
