@@ -2,12 +2,14 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Search, MapPin, Compass, Navigation, Moon, Sun, Globe, X, FileText, ChevronDown, Route, Edit2, GraduationCap, Home } from 'lucide-react';
 import type { AppState } from '../hooks/useAppState';
 import type { DirectionsState, MapStyleId } from '../types';
+import type { AppFeatureFlags } from '../services/appFeatureService';
 import { T_PALETTES, KML_TO_TERRITORY } from '../utils/mapConstants';
 import { searchPlaces } from '../services/locationService';
 import logo from '../assets/logo.png';
 
 interface AppleMapsHUDProps {
   state: AppState;
+  features: AppFeatureFlags;
   onUpdate: (patch: Partial<AppState>) => void;
   onUpdateDirections: (patch: Partial<DirectionsState>) => void;
 }
@@ -19,7 +21,7 @@ const MAP_STYLES: { id: MapStyleId; label: string }[] = [
   { id: 'carto', label: 'Carto Light' },
 ];
 
-export default function AppleMapsHUD({ state, onUpdate, onUpdateDirections }: AppleMapsHUDProps) {
+export default function AppleMapsHUD({ state, onUpdate, onUpdateDirections, features }: AppleMapsHUDProps) {
   const [searchVal, setSearchVal] = useState('');
   const [suggestions, setSuggestions] = useState<{ display_name: string; lat: string; lon: string }[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -43,6 +45,10 @@ export default function AppleMapsHUD({ state, onUpdate, onUpdateDirections }: Ap
 
   // Expose global handler so MapContainer popup buttons can open the directions panel
   useEffect(() => {
+    if (!features.directions) {
+      delete (window as any)._openDirectionsFromSalida;
+      return;
+    }
     (window as any)._openDirectionsFromSalida = (name: string, coords: [number, number], role: 'origin' | 'dest') => {
       if (role === 'origin') {
         onUpdateDirections({ isOpen: true, originText: name, originCoords: coords });
@@ -54,7 +60,7 @@ export default function AppleMapsHUD({ state, onUpdate, onUpdateDirections }: Ap
       }
     };
     return () => { delete (window as any)._openDirectionsFromSalida; };
-  }, [onUpdateDirections]);
+  }, [features.directions, onUpdateDirections]);
 
   useEffect(() => {
     const updateLayout = () => setIsMobileLayout(window.innerWidth < 1024);
@@ -226,7 +232,7 @@ export default function AppleMapsHUD({ state, onUpdate, onUpdateDirections }: Ap
     <div style={{ paddingTop: 14, paddingBottom: 32 }}>
 
       {/* ── Salidas para predicar ── */}
-      <div style={{ marginBottom: 16 }}>
+      {features.directions && <div style={{ marginBottom: 16 }}>
         <div style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', marginBottom: 8 }}>Salidas para predicar</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {SALIDAS.map((pt) => (
@@ -244,12 +250,13 @@ export default function AppleMapsHUD({ state, onUpdate, onUpdateDirections }: Ap
             </div>
           ))}
         </div>
-      </div>
+      </div>}
 
       {/* Quick Actions */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6, marginBottom: 14 }}>
-        {[
-          { icon: <Navigation size={18} />, label: 'Cómo llegar', active: false, white: true, action: () => { onUpdateDirections({ isOpen: true, originText: 'Mi Ubicación' }); setIsSheetExpanded(false); } },
+      {(() => {
+        const quickActions = [
+          ...(features.directions ? [{ icon: <Navigation size={18} />, label: 'Cómo llegar', active: false, white: true, action: () => { onUpdateDirections({ isOpen: true, originText: 'Mi Ubicación' }); setIsSheetExpanded(false); } }] : []),
+          ...(features.s13 ? [
           { icon: <Edit2 size={18} />, label: 'Editar', active: state.isS13EditMode, white: false, action: () => {
             if (!state.isS13EditMode) {
               if (window.prompt("Ingrese la contraseña para activar el modo de edición:") === "CafeCaliente#45") {
@@ -261,10 +268,14 @@ export default function AppleMapsHUD({ state, onUpdate, onUpdateDirections }: Ap
               onUpdate({ isS13EditMode: false });
             }
           } },
-          { icon: <GraduationCap size={18} />, label: 'Estudiantes', active: state.isEstudiantesMode, white: false, action: () => onUpdate({ isEstudiantesMode: !state.isEstudiantesMode, isS13EditMode: false }) },
           { icon: <FileText size={18} />, label: 'S-13', active: state.s13PanelOpen, white: false, action: () => onUpdate({ s13PanelOpen: !state.s13PanelOpen }) },
-          { icon: <Route size={18} />, label: 'Vías', active: state.roadsVisible, white: false, action: () => window._toggleRoads?.() },
-        ].map((btn, i) => (
+          ] : []),
+          ...(features.students ? [{ icon: <GraduationCap size={18} />, label: 'Estudiantes', active: state.isEstudiantesMode, white: false, action: () => onUpdate({ isEstudiantesMode: !state.isEstudiantesMode, isS13EditMode: false }) }] : []),
+          ...(features.layers ? [{ icon: <Route size={18} />, label: 'Vías', active: state.roadsVisible, white: false, action: () => window._toggleRoads?.() }] : []),
+        ];
+        if (!quickActions.length) return null;
+        return <div style={{ display: 'grid', gridTemplateColumns: `repeat(${quickActions.length}, 1fr)`, gap: 6, marginBottom: 14 }}>
+        {quickActions.map((btn, i) => (
           <button key={i} onClick={btn.action} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
             <div className={btn.white ? 'glow-mono' : 'glow-subtle'} style={{ width: 44, height: 44, borderRadius: '50%', background: btn.white ? 'var(--text-primary)' : (btn.active ? 'var(--text-primary)' : 'var(--surface)'), color: (btn.white || btn.active) ? 'var(--glass-bg)' : 'var(--text-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: btn.white ? 'none' : '1px solid var(--border)' }}>
               {btn.icon}
@@ -272,10 +283,11 @@ export default function AppleMapsHUD({ state, onUpdate, onUpdateDirections }: Ap
             <span style={{ fontSize: 9, fontWeight: 800, color: 'var(--text-primary)' }}>{btn.label}</span>
           </button>
         ))}
-      </div>
+      </div>;
+      })()}
 
       {/* Stats */}
-      <div style={{ paddingTop: 14, borderTop: '1px solid var(--border)' }}>
+      {features.territories && <div style={{ paddingTop: 14, borderTop: '1px solid var(--border)' }}>
         <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 8 }}>Estadísticas Territoriales</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: 14 }}>
           {[
@@ -337,7 +349,7 @@ export default function AppleMapsHUD({ state, onUpdate, onUpdateDirections }: Ap
             );
           })}
         </div>
-      </div>
+      </div>}
     </div>
   );
 
@@ -434,13 +446,13 @@ export default function AppleMapsHUD({ state, onUpdate, onUpdateDirections }: Ap
         </div>
         {/* Search bar below header */}
         <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border)', flexShrink: 0 }}>
-          {!isMobileLayout && renderSearchBar()}
+          {!isMobileLayout && features.search && renderSearchBar()}
         </div>
 
         {/* Sidebar Controls Row */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 20px', borderBottom: '1px solid var(--border)', flexShrink: 0 }}>
           {/* Map style selector */}
-          <div style={{ position: 'relative', flex: 1 }}>
+          {features.layers && <div style={{ position: 'relative', flex: 1 }}>
             <button className="apple-glass glow-mono"
               onClick={(e) => { e.stopPropagation(); onUpdate({ styleMenuOpen: !state.styleMenuOpen }); }}
               style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderRadius: 16, border: 'none', cursor: 'pointer', color: 'var(--text-primary)', fontSize: 12, fontWeight: 800, width: '100%' }}>
@@ -457,7 +469,7 @@ export default function AppleMapsHUD({ state, onUpdate, onUpdateDirections }: Ap
                 ))}
               </div>
             )}
-          </div>
+          </div>}
           <button className="apple-glass glow-mono" onClick={() => onUpdate({ isDark: !state.isDark })}
             style={{ width: 38, height: 38, borderRadius: '50%', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-primary)', flexShrink: 0 }}>
             {state.isDark ? <Moon size={16} /> : <Sun size={16} />}
@@ -511,7 +523,7 @@ export default function AppleMapsHUD({ state, onUpdate, onUpdateDirections }: Ap
 
       {/* ── MOBILE: Floating Right Controls ─────────────────────── */}
       <div className="mobile-only" style={{ position: 'fixed', top: 'calc(20px + env(safe-area-inset-top))', right: 20, display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-end', pointerEvents: 'all', zIndex: 110 }}>
-        <div style={{ position: 'relative' }}>
+        {features.layers && <div style={{ position: 'relative' }}>
           <button className="apple-glass glow-mono"
             onClick={(e) => { e.stopPropagation(); onUpdate({ styleMenuOpen: !state.styleMenuOpen }); }}
             style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 14px', borderRadius: 20, border: 'none', cursor: 'pointer', color: 'var(--text-primary)', fontSize: 13, fontWeight: 800 }}>
@@ -528,7 +540,7 @@ export default function AppleMapsHUD({ state, onUpdate, onUpdateDirections }: Ap
               ))}
             </div>
           )}
-        </div>
+        </div>}
         <button className="apple-glass glow-mono" onClick={() => onUpdate({ isDark: !state.isDark })}
           style={{ width: 44, height: 44, borderRadius: '50%', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-primary)' }}>
           {state.isDark ? <Moon size={18} /> : <Sun size={18} />}
@@ -557,7 +569,7 @@ export default function AppleMapsHUD({ state, onUpdate, onUpdateDirections }: Ap
               />
 
               {/* Search Bar */}
-              {isMobileLayout && (
+                {isMobileLayout && features.search && (
                 <div onClick={() => { if (!isSheetExpanded) setIsSheetExpanded(true); }}>
                   {renderSearchBar(() => setIsSheetExpanded(true))}
                 </div>

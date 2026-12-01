@@ -1,5 +1,5 @@
 import { db, doc, getDoc, setDoc, onSnapshot } from './firebase';
-import type { S13Record } from '../types';
+import type { S13Record, S13SheetRow } from '../types';
 
 const FIRESTORE_PATH = { collection: 'congregacion', doc: 'la-mesa' };
 
@@ -7,12 +7,15 @@ export interface CustomPin {
   id: string;
   lat: number;
   lng: number;
+  name?: string;
 }
 
 export interface S13Data {
   completedSubIds: number[];
   customPins?: CustomPin[];
   s13Records: Record<string, S13Record>;
+  s13SheetYear?: string;
+  s13SheetRows?: S13SheetRow[];
   updatedAt?: string;
 }
 
@@ -26,6 +29,23 @@ export async function fetchS13Data(): Promise<S13Data | null> {
     console.warn('Firestore fetch failed:', e);
     return null;
   }
+}
+
+export async function fetchS13DataStrict(): Promise<S13Data | null> {
+  const snap = await getDoc(doc(db, FIRESTORE_PATH.collection, FIRESTORE_PATH.doc));
+  return snap.exists() ? snap.data() as S13Data : null;
+}
+
+export async function saveS13DataStrict(data: Partial<S13Data>): Promise<void> {
+  await setDoc(doc(db, FIRESTORE_PATH.collection, FIRESTORE_PATH.doc), { ...data, updatedAt: new Date().toISOString() }, { merge: true });
+}
+
+export function subscribeS13DataStrict(callback: (data: S13Data | null) => void, onError: (error: Error) => void): () => void {
+  return onSnapshot(
+    doc(db, FIRESTORE_PATH.collection, FIRESTORE_PATH.doc),
+    snap => callback(snap.exists() ? snap.data() as S13Data : null),
+    error => onError(error),
+  );
 }
 
 export async function saveS13Data(data: Partial<S13Data>): Promise<void> {

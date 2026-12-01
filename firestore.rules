@@ -26,7 +26,8 @@ service cloud.firestore {
     }
 
     match /adminApps/{appId} {
-      allow get: if isAbsoluteAdmin() || isAdminOf(appId);
+      // La web pública solo necesita leer su configuración visible; escribir sigue limitado a admins.
+      allow get: if appId == 'la-mesa' || isAbsoluteAdmin() || isAdminOf(appId);
       allow list: if isAbsoluteAdmin();
       allow create: if isAbsoluteAdmin()
         && request.resource.data.keys().hasOnly(['name', 'territory', 'status', 'features', 'updatedAt'])

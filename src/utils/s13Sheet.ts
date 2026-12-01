@@ -54,9 +54,9 @@ export function applyS13AutoDates(rows: S13SheetRow[], records: Record<string, S
 
     return {
       ...row,
-      lastCompleted: lastCompleted || row.lastCompleted,
-      assignedDate1: firstCompleted || row.assignedDate1,
-      completedDate1: lastCompleted || row.completedDate1,
+      lastCompleted: row.lastCompleted || lastCompleted,
+      assignedDate1: row.assignedDate1 || firstCompleted,
+      completedDate1: row.completedDate1 || lastCompleted,
     };
   });
 }

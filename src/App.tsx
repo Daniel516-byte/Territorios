@@ -1,6 +1,7 @@
 import React, { Suspense, useEffect, useState, useCallback } from 'react';
 import { useAppState } from './hooks/useAppState';
 import { preloadAllAssets, forceRefreshAssets } from './utils/assetPreloader';
+import { DEFAULT_APP_FEATURES, subscribeLaMesaFeatures } from './services/appFeatureService';
 import AdminDashboard from './AdminDashboard';
 
 const MapContainer = React.lazy(() => import('./components/MapContainer'));
@@ -10,13 +11,27 @@ const S13Panel = React.lazy(() => import('./components/S13Panel'));
 
 function TerritoryApp() {
   const { state, update, updateDirections } = useAppState();
+  const [features, setFeatures] = useState(DEFAULT_APP_FEATURES);
+  const [featureConfigLoaded, setFeatureConfigLoaded] = useState(false);
   const [isOnline, setIsOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshLabel, setRefreshLabel] = useState('Actualizar datos del mapa');
 
   useEffect(() => {
-    void preloadAllAssets();
-  }, []);
+    if (featureConfigLoaded && features.offline) void preloadAllAssets();
+  }, [featureConfigLoaded, features.offline]);
+
+  useEffect(() => subscribeLaMesaFeatures(
+    next => { setFeatures(next); setFeatureConfigLoaded(true); },
+    error => { console.warn('No se pudieron cargar las opciones web:', error); setFeatureConfigLoaded(true); },
+  ), []);
+
+  useEffect(() => {
+    if (!features.s13) update({ s13PanelOpen: false, isS13EditMode: false });
+    if (!features.students) update({ isEstudiantesMode: false });
+    if (!features.layers) update({ styleMenuOpen: false });
+    if (!features.directions && state.directions.isOpen) updateDirections({ isOpen: false });
+  }, [features, state.directions.isOpen, update, updateDirections]);
 
   const handleForceRefresh = useCallback(async () => {
     if (isRefreshing) return;
@@ -48,10 +63,12 @@ function TerritoryApp() {
     };
   }, []);
 
+  if (!featureConfigLoaded) return <div style={{ position: 'fixed', inset: 0, display: 'grid', placeItems: 'center', background: '#050505', color: '#fff', font: '600 14px -apple-system, BlinkMacSystemFont, sans-serif' }}>Cargando Mesa de los Santos…</div>;
+
   return (
     <>
       {/* ── Connectivity & refresh bar (top-left) ─────────────────── */}
-      {!isOnline && (
+      {features.offline && !isOnline && (
         <div style={{
           position: 'fixed', top: 12, left: 12,
           zIndex: 220, background: 'rgba(24,24,27,0.97)', color: '#FFF',
@@ -65,7 +82,7 @@ function TerritoryApp() {
         </div>
       )}
 
-      {isOnline && (
+      {features.refresh && isOnline && (
         <button
           onClick={handleForceRefresh}
           disabled={isRefreshing}
@@ -91,23 +108,25 @@ function TerritoryApp() {
       )}
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
 
+      {features.map ? <>
       <Suspense fallback={null}>
-        <MapContainer state={state} onUpdate={update} />
+        <MapContainer state={state} onUpdate={update} offlineEnabled={features.offline} />
       </Suspense>
       <Suspense fallback={null}>
-        <AppleMapsHUD state={state} onUpdate={update} onUpdateDirections={updateDirections} />
+        <AppleMapsHUD state={state} onUpdate={update} onUpdateDirections={updateDirections} features={features} />
       </Suspense>
-      {state.directions.isOpen ? (
+      {features.directions && state.directions.isOpen ? (
         <Suspense fallback={null}>
           <DirectionsPanel state={state} onUpdateDirections={updateDirections} onUpdateState={update} />
         </Suspense>
       ) : null}
 
-      {state.s13PanelOpen ? (
+      {features.s13 && state.s13PanelOpen ? (
         <Suspense fallback={null}>
-          <S13Panel state={state} onUpdate={update} />
+          <S13Panel state={state} onUpdate={update} reportsEnabled={features.reports} />
         </Suspense>
       ) : null}
+      </> : <div className="web-feature-disabled"><span>Territorios · Mesa</span><h1>Mapa no disponible</h1><p>El mapa territorial está desactivado temporalmente por administración.</p></div>}
     </>
   );
 }

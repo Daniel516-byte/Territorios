@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { CheckCircle2, Clock3, Download, FileText, PencilLine, X } from 'lucide-react';
 import type { AppState } from '../hooks/useAppState';
@@ -13,16 +13,24 @@ import {
   S13_TERRITORY_ROW_COUNT,
   S13_YEAR_COLUMN_WIDTHS,
 } from '../utils/s13Sheet';
+import { saveS13Data } from '../services/s13Service';
 
 
 interface S13PanelProps {
   state: AppState;
   onUpdate: (patch: Partial<AppState>) => void;
+  reportsEnabled: boolean;
 }
 
 
-export default function S13Panel({ state, onUpdate }: S13PanelProps) {
+export default function S13Panel({ state, onUpdate, reportsEnabled }: S13PanelProps) {
   const [isCompact, setIsCompact] = useState(() => typeof window !== 'undefined' ? window.innerWidth < 980 : false);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const queueCloudSave = (patch: { s13SheetYear?: string; s13SheetRows?: S13SheetRow[] }) => {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => { void saveS13Data(patch); }, 650);
+  };
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -34,6 +42,8 @@ export default function S13Panel({ state, onUpdate }: S13PanelProps) {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    const hasSharedRows = Boolean(state.s13SheetYear) || state.s13SheetRows.some(row => Object.values(row).some(Boolean));
+    if (hasSharedRows) return;
     const loaded = window.localStorage.getItem('s13_sheet_state');
     if (!loaded) return;
     try {
@@ -54,6 +64,8 @@ export default function S13Panel({ state, onUpdate }: S13PanelProps) {
     window.localStorage.setItem('s13_sheet_state', JSON.stringify({ year: state.s13SheetYear, rows: state.s13SheetRows }));
   }, [state.s13SheetRows, state.s13SheetYear]);
 
+  useEffect(() => () => { if (saveTimer.current) clearTimeout(saveTimer.current); }, []);
+
   useEffect(() => {
     const changed = displayRows.some((row, idx) => {
       const current = state.s13SheetRows[idx];
@@ -73,6 +85,7 @@ export default function S13Panel({ state, onUpdate }: S13PanelProps) {
   const updateSheetCell = (rowIndex: number, field: keyof S13SheetRow, value: string) => {
     const nextRows = state.s13SheetRows.map((row, idx) => (idx === rowIndex ? { ...row, [field]: value } : row));
     onUpdate({ s13SheetRows: nextRows });
+    queueCloudSave({ s13SheetRows: nextRows });
   };
 
   const handleDownloadSheet = () => {
@@ -131,10 +144,10 @@ export default function S13Panel({ state, onUpdate }: S13PanelProps) {
               <PencilLine size={16} />
               {state.isS13EditMode ? 'Salir de edición' : 'Modo edición'}
             </button>
-            <button onClick={handleDownloadSheet} style={downloadButtonStyle}>
+            {reportsEnabled && <button onClick={handleDownloadSheet} style={downloadButtonStyle}>
               <Download size={16} />
               Descargar S-13
-            </button>
+            </button>}
             <button onClick={() => onUpdate({ s13PanelOpen: false })} style={closeButtonStyle} aria-label="Cerrar S-13">
               <X size={18} />
             </button>
@@ -172,7 +185,7 @@ export default function S13Panel({ state, onUpdate }: S13PanelProps) {
                   <td style={yearValueStyle}>
                     <input
                       value={state.s13SheetYear}
-                      onChange={(e) => onUpdate({ s13SheetYear: e.target.value })}
+                      onChange={(e) => { const year = e.target.value; onUpdate({ s13SheetYear: year }); queueCloudSave({ s13SheetYear: year }); }}
                       placeholder="2026"
                       readOnly={!state.isS13EditMode}
                       style={sheetInputStyle(state.isS13EditMode, false)}

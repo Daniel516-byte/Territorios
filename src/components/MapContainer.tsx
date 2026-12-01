@@ -8,7 +8,7 @@ import { getMapStyle, T_PALETTES, KML_TO_TERRITORY, ROAD_LAYERS } from '../utils
 import { subscribeS13Data, saveS13Data, loadLocalS13, saveLocalS13, type CustomPin } from '../services/s13Service';
 import { loadLocalStudents, saveLocalStudents, type StudentPin } from '../services/studentService';
 import { reverseGeocode, searchPlaces } from '../services/locationService';
-import { todayS13StorageDate } from '../utils/s13Dates';
+import { formatS13Date, todayS13StorageDate } from '../utils/s13Dates';
 import { preloadAllAssets } from '../utils/assetPreloader';
 import type { AppState } from '../hooks/useAppState';
 import type { KmlFeature, MapStyleId, RouteOption, S13Record } from '../types';
@@ -37,6 +37,7 @@ declare global {
 interface MapContainerProps {
   state: AppState;
   onUpdate: (patch: Partial<AppState>) => void;
+  offlineEnabled: boolean;
 }
 
 // Which KML feature indices belong to each big territory
@@ -46,7 +47,7 @@ const TERRITORY_GROUPS: Record<number, number[]> = {
   2: [3, 6],    // Oriental
 };
 
-export default function MapContainer({ state, onUpdate }: MapContainerProps) {
+export default function MapContainer({ state, onUpdate, offlineEnabled }: MapContainerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const roadsGeoJSONRef = useRef<GeoJSON.FeatureCollection | null>(null);
@@ -215,7 +216,7 @@ export default function MapContainer({ state, onUpdate }: MapContainerProps) {
 
       const loadKml = async () => {
         try {
-          const { kmlText: preloadedKmlText } = await preloadAllAssets();
+          const { kmlText: preloadedKmlText } = offlineEnabled ? await preloadAllAssets() : { kmlText: null };
           let kmlText = preloadedKmlText;
           if (!kmlText) {
             const res = await fetch('/territorio.kml');
@@ -248,7 +249,7 @@ export default function MapContainer({ state, onUpdate }: MapContainerProps) {
 
       const loadSubterritorios = async () => {
         try {
-          const { subGeoJSON: preloadedSubGeoJSON } = await preloadAllAssets();
+          const { subGeoJSON: preloadedSubGeoJSON } = offlineEnabled ? await preloadAllAssets() : { subGeoJSON: null };
           let subData = preloadedSubGeoJSON;
           if (!subData) {
             const res = await fetch('/subterritorios_simplified.geojson');
@@ -389,7 +390,7 @@ export default function MapContainer({ state, onUpdate }: MapContainerProps) {
 
       const loadRoads = async () => {
         try {
-          const { roadsGeoJSON: preloadedRoadsGeoJSON } = await preloadAllAssets();
+          const { roadsGeoJSON: preloadedRoadsGeoJSON } = offlineEnabled ? await preloadAllAssets() : { roadsGeoJSON: null };
           let roadsData = preloadedRoadsGeoJSON;
           if (!roadsData) {
             const resp = await fetch('/roads_clipped.geojson');
@@ -675,11 +676,14 @@ export default function MapContainer({ state, onUpdate }: MapContainerProps) {
       const ids = data.completedSubIds ? new Set(data.completedSubIds.map(Number)) : new Set<number>();
       const pins = data.customPins || [];
       const incomingRecords = data.s13Records || {};
+      const sheetPatch: Partial<AppState> = {};
+      if (typeof data.s13SheetYear === 'string') sheetPatch.s13SheetYear = data.s13SheetYear;
+      if (Array.isArray(data.s13SheetRows)) sheetPatch.s13SheetRows = data.s13SheetRows as AppState['s13SheetRows'];
 
       s13IdsRef.current = ids;
       customPinsRef.current = pins;
       s13RecordsRef.current = incomingRecords;
-      onUpdate({ s13CompletedSubIds: new Set(ids), customPins: pins, s13Records: incomingRecords });
+      onUpdate({ s13CompletedSubIds: new Set(ids), customPins: pins, s13Records: incomingRecords, ...sheetPatch });
       saveLocalS13(Array.from(ids), pins, incomingRecords);
       applyS13FeatureStates();
       if (mapRef.current) updateCustomPinsLayer(mapRef.current);
@@ -1049,13 +1053,19 @@ export default function MapContainer({ state, onUpdate }: MapContainerProps) {
       ...s13RecordsRef.current,
       [recordKey]: nextRecord,
     };
+    const nextSheetRows = state.s13SheetRows.map((row, index) => index === terrId ? {
+      ...row,
+      lastCompleted: formatS13Date(nextRecord.lastCompletedAt || nextRecord.endDate || ''),
+      assignedDate1: formatS13Date(nextRecord.firstCompletedAt || nextRecord.startDate || ''),
+      completedDate1: formatS13Date(nextRecord.lastCompletedAt || nextRecord.endDate || ''),
+    } : row);
 
     s13RecordsRef.current = nextRecords;
     s13IdsRef.current = ids;
     const idsArr = Array.from(ids);
-    onUpdate({ s13CompletedSubIds: new Set(ids), s13Records: nextRecords });
+    onUpdate({ s13CompletedSubIds: new Set(ids), s13Records: nextRecords, s13SheetRows: nextSheetRows });
     saveLocalS13(idsArr, customPinsRef.current, nextRecords);
-    saveS13Data({ completedSubIds: idsArr, s13Records: nextRecords });
+    saveS13Data({ completedSubIds: idsArr, s13Records: nextRecords, s13SheetRows: nextSheetRows });
   }
 
   function addCustomPin(map: maplibregl.Map, lng: number, lat: number) {

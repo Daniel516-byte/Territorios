@@ -77,7 +77,10 @@ export async function createAdminApp(app: Omit<AdminApp, 'id'>): Promise<AdminAp
 export async function updateAppFeatures(app: AdminApp, features: AdminFeature[]): Promise<void> {
   await updateDoc(doc(appsCollection, app.id), { features, updatedAt: serverTimestamp() });
   const changed = features.find((feature, index) => feature.enabled !== app.features[index]?.enabled);
-  if (changed) await writeAdminEvent(changed.enabled ? 'Activó una opción' : 'Ocultó una opción', changed.name, app.id, app.name);
+  if (changed) {
+    try { await writeAdminEvent(changed.enabled ? 'Activó una opción' : 'Ocultó una opción', changed.name, app.id, app.name); }
+    catch (error) { console.warn('La opción se guardó, pero no se pudo registrar la auditoría:', error); }
+  }
 }
 
 export async function assignAppAdmin(email: string, app: AdminApp): Promise<void> {
