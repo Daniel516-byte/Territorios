@@ -85,6 +85,7 @@ export async function updateAppFeatures(app: AdminApp, features: AdminFeature[])
 
 export async function assignAppAdmin(email: string, app: AdminApp): Promise<void> {
   const normalizedEmail = email.trim().toLowerCase();
+  if (app.id !== 'la-mesa') throw new Error('En esta etapa, las cuentas solo se pueden asignar a la app de La Mesa.');
   const ref = doc(membersCollection, normalizedEmail);
   const existing = await getDoc(ref);
   if (existing.exists() && (existing.data() as AdminMembership).status === 'active') {
