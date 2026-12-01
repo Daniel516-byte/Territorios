@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Search, MapPin, Compass, Navigation, Moon, Sun, Globe, X, FileText, ChevronDown, Route, Edit2, GraduationCap, Home } from 'lucide-react';
+import { Search, MapPin, Compass, Navigation, Moon, Sun, Globe, X, FileText, ChevronDown, Route, Edit2, GraduationCap, Home, UserRound } from 'lucide-react';
 import type { AppState } from '../hooks/useAppState';
 import type { DirectionsState, MapStyleId } from '../types';
 import type { AppFeatureFlags } from '../services/appFeatureService';
@@ -10,6 +10,8 @@ import logo from '../assets/logo.png';
 interface AppleMapsHUDProps {
   state: AppState;
   features: AppFeatureFlags;
+  accountEmail: string;
+  onManageAccount: () => void;
   onUpdate: (patch: Partial<AppState>) => void;
   onUpdateDirections: (patch: Partial<DirectionsState>) => void;
 }
@@ -21,7 +23,7 @@ const MAP_STYLES: { id: MapStyleId; label: string }[] = [
   { id: 'carto', label: 'Carto Light' },
 ];
 
-export default function AppleMapsHUD({ state, onUpdate, onUpdateDirections, features }: AppleMapsHUDProps) {
+export default function AppleMapsHUD({ state, onUpdate, onUpdateDirections, features, accountEmail, onManageAccount }: AppleMapsHUDProps) {
   const [searchVal, setSearchVal] = useState('');
   const [suggestions, setSuggestions] = useState<{ display_name: string; lat: string; lon: string }[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -443,6 +445,7 @@ export default function AppleMapsHUD({ state, onUpdate, onUpdateDirections, feat
             <div style={{ fontSize: 16, fontWeight: 900, marginBottom: 2, letterSpacing: '-0.3px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Mesa de los Santos</div>
             <div style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 600 }}>Piedecuesta, Santander</div>
           </div>
+          <button type="button" className="apple-glass glow-mono" title={`Sesión: ${accountEmail} · Cambiar cuenta`} aria-label={`Sesión ${accountEmail}. Cambiar cuenta`} onClick={onManageAccount} style={{ width: 38, height: 38, flex: '0 0 38px', display: 'grid', placeItems: 'center', border: '1px solid var(--border)', borderRadius: 13, color: 'var(--text-primary)', cursor: 'pointer' }}><UserRound size={17}/></button>
         </div>
         {/* Search bar below header */}
         <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border)', flexShrink: 0 }}>
@@ -549,6 +552,7 @@ export default function AppleMapsHUD({ state, onUpdate, onUpdateDirections, feat
           style={{ width: 44, height: 44, borderRadius: '50%', border: '1px solid var(--border)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: state.isRealtimeLocationActive ? 'var(--glass-bg)' : 'var(--text-primary)', background: state.isRealtimeLocationActive ? 'var(--text-primary)' : 'var(--surface)', boxShadow: 'none' }}>
           <Compass size={20} />
         </button>
+        <button className="apple-glass glow-mono" onClick={onManageAccount} title={`Cambiar cuenta (${accountEmail})`} aria-label={`Cambiar cuenta, sesión actual ${accountEmail}`} style={{ width: 44, height: 44, borderRadius: '50%', border: '1px solid var(--border)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-primary)' }}><UserRound size={18}/></button>
       </div>
 
       {/* ── MOBILE: Bottom Sheet ──────────────────────────────── */}

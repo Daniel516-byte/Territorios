@@ -1,7 +1,11 @@
 import React, { Suspense, useEffect, useState, useCallback } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import type { User } from 'firebase/auth';
 import { useAppState } from './hooks/useAppState';
 import { preloadAllAssets, forceRefreshAssets } from './utils/assetPreloader';
 import { DEFAULT_APP_FEATURES, subscribeLaMesaFeatures } from './services/appFeatureService';
+import AccessPortal from './components/AccessPortal';
+import { auth } from './services/firebase';
 import AdminDashboard from './AdminDashboard';
 
 const MapContainer = React.lazy(() => import('./components/MapContainer'));
@@ -9,7 +13,7 @@ const AppleMapsHUD = React.lazy(() => import('./components/AppleMapsHUD'));
 const DirectionsPanel = React.lazy(() => import('./components/DirectionsPanel'));
 const S13Panel = React.lazy(() => import('./components/S13Panel'));
 
-function TerritoryApp() {
+function TerritoryApp({ user }: { user: User }) {
   const { state, update, updateDirections } = useAppState();
   const [features, setFeatures] = useState(DEFAULT_APP_FEATURES);
   const [featureConfigLoaded, setFeatureConfigLoaded] = useState(false);
@@ -113,7 +117,7 @@ function TerritoryApp() {
         <MapContainer state={state} onUpdate={update} offlineEnabled={features.offline} />
       </Suspense>
       <Suspense fallback={null}>
-        <AppleMapsHUD state={state} onUpdate={update} onUpdateDirections={updateDirections} features={features} />
+        <AppleMapsHUD state={state} onUpdate={update} onUpdateDirections={updateDirections} features={features} accountEmail={user.email || ''} onManageAccount={() => window.location.assign('/acceso')} />
       </Suspense>
       {features.directions && state.directions.isOpen ? (
         <Suspense fallback={null}>
@@ -131,9 +135,29 @@ function TerritoryApp() {
   );
 }
 
+function MesaRoute() {
+  const [user, setUser] = useState<User | null>(null);
+  const [sessionChecked, setSessionChecked] = useState(false);
+
+  useEffect(() => onAuthStateChanged(auth, nextUser => {
+    if (!nextUser || sessionStorage.getItem('territorios:selectedApp') !== 'la-mesa') {
+      if (!nextUser) sessionStorage.removeItem('territorios:selectedApp');
+      window.location.replace('/acceso');
+      return;
+    }
+    setUser(nextUser);
+    setSessionChecked(true);
+  }), []);
+
+  if (!sessionChecked || !user) return <div style={{ position: 'fixed', inset: 0, display: 'grid', placeItems: 'center', background: '#050505', color: '#fff', font: '600 14px -apple-system, BlinkMacSystemFont, sans-serif' }}>Validando la sesión de La Mesa…</div>;
+  return <TerritoryApp user={user}/>;
+}
+
 function App() {
-  const isAdminRoute = typeof window !== 'undefined' && window.location.pathname.replace(/\/$/, '') === '/admin';
-  return isAdminRoute ? <AdminDashboard /> : <TerritoryApp />;
+  const path = typeof window === 'undefined' ? '/' : window.location.pathname.replace(/\/$/, '') || '/';
+  if (path === '/admin') return <AdminDashboard/>;
+  if (path === '/la-mesa') return <MesaRoute/>;
+  return <AccessPortal/>;
 }
 
 export default App;
